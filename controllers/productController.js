@@ -1,6 +1,6 @@
 const Product = require('../models/Product');
-const fs = require('fs');
-const path = require('path');
+// const fs = require('fs');
+// const path = require('path');
 
 // @route   GET /api/products
 const getProducts = async (req, res) => {
@@ -190,7 +190,7 @@ const createProduct = async (req, res) => {
     };
 
     if (req.file) {
-      productData.image = req.file.filename;
+      productData.image = req.file.path;
     }
 
     const product = await Product.create(productData);
@@ -221,17 +221,8 @@ const updateProduct = async (req, res) => {
     }
 
     if (req.file) {
-      if (product.image && product.image !== 'default-product.jpg') {
-        const oldImagePath = path.join(
-          __dirname,
-          '../uploads/products',
-          product.image
-        );
-        if (fs.existsSync(oldImagePath)) {
-          fs.unlinkSync(oldImagePath);
-        }
-      }
-      req.body.image = req.file.filename;
+
+      req.body.image = req.file.path;
     }
 
     if (req.body.price) req.body.price = Number(req.body.price);

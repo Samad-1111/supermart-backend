@@ -1,6 +1,4 @@
 const Product = require('../models/Product');
-// const fs = require('fs');
-// const path = require('path');
 
 // @route   GET /api/products
 const getProducts = async (req, res) => {
@@ -69,6 +67,7 @@ const getProducts = async (req, res) => {
       products,
     });
   } catch (error) {
+    console.error('GET PRODUCTS ERROR:', error);
     res.status(500).json({
       success: false,
       message: error.message,
@@ -93,6 +92,7 @@ const getProductById = async (req, res) => {
       product,
     });
   } catch (error) {
+    console.error('GET PRODUCT BY ID ERROR:', error);
     res.status(500).json({
       success: false,
       message: error.message,
@@ -118,6 +118,7 @@ const getCategories = async (req, res) => {
       categories,
     });
   } catch (error) {
+    console.error('GET CATEGORIES ERROR:', error);
     res.status(500).json({
       success: false,
       message: error.message,
@@ -145,7 +146,7 @@ const addReview = async (req, res) => {
     if (alreadyReviewed) {
       return res.status(400).json({
         success: false,
-        message: 'You have already reviewed this product',
+        message: 'You already reviewed this product',
       });
     }
 
@@ -158,8 +159,9 @@ const addReview = async (req, res) => {
 
     product.reviews.push(review);
     product.numReviews = product.reviews.length;
+
     product.rating =
-      product.reviews.reduce((acc, item) => item.rating + acc, 0) /
+      product.reviews.reduce((acc, item) => acc + item.rating, 0) /
       product.reviews.length;
 
     await product.save();
@@ -169,6 +171,7 @@ const addReview = async (req, res) => {
       message: 'Review added successfully',
     });
   } catch (error) {
+    console.error('ADD REVIEW ERROR:', error);
     res.status(500).json({
       success: false,
       message: error.message,
@@ -179,7 +182,16 @@ const addReview = async (req, res) => {
 // @route   POST /api/admin/products
 const createProduct = async (req, res) => {
   try {
+    console.log('FILE:', req.file); // 🔍 DEBUG
+
     const { name, description, price, stock, category } = req.body;
+
+    if (!name || !price || !stock || !category) {
+      return res.status(400).json({
+        success: false,
+        message: 'Please fill all required fields',
+      });
+    }
 
     const productData = {
       name,
@@ -187,11 +199,8 @@ const createProduct = async (req, res) => {
       price: Number(price),
       stock: Number(stock),
       category,
+      image: req.file?.path || '', // ✅ Cloudinary URL
     };
-
-    if (req.file) {
-      productData.image = req.file.path;
-    }
 
     const product = await Product.create(productData);
 
@@ -201,6 +210,7 @@ const createProduct = async (req, res) => {
       product,
     });
   } catch (error) {
+    console.error('CREATE PRODUCT ERROR:', error);
     res.status(500).json({
       success: false,
       message: error.message,
@@ -221,8 +231,7 @@ const updateProduct = async (req, res) => {
     }
 
     if (req.file) {
-
-      req.body.image = req.file.path;
+      req.body.image = req.file.path; // ✅ Cloudinary URL
     }
 
     if (req.body.price) req.body.price = Number(req.body.price);
@@ -239,6 +248,7 @@ const updateProduct = async (req, res) => {
       product,
     });
   } catch (error) {
+    console.error('UPDATE PRODUCT ERROR:', error);
     res.status(500).json({
       success: false,
       message: error.message,
@@ -258,17 +268,6 @@ const deleteProduct = async (req, res) => {
       });
     }
 
-    if (product.image && product.image !== 'default-product.jpg') {
-      const imagePath = path.join(
-        __dirname,
-        '../uploads/products',
-        product.image
-      );
-      if (fs.existsSync(imagePath)) {
-        fs.unlinkSync(imagePath);
-      }
-    }
-
     await product.deleteOne();
 
     res.status(200).json({
@@ -276,6 +275,7 @@ const deleteProduct = async (req, res) => {
       message: 'Product deleted successfully',
     });
   } catch (error) {
+    console.error('DELETE PRODUCT ERROR:', error);
     res.status(500).json({
       success: false,
       message: error.message,
